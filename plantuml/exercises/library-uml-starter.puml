@@ -27,19 +27,103 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Only some items can be borrowed, so "borrowable" is an interface that
+' reference-only items do not realize.
+interface Borrowable {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+' Books and DVDs differ only in their loan period: a shared superclass holds
+' the loanPeriodDays field and each subclass just fixes its value.
+abstract class LoanableItem {
+  - loanPeriodDays : int
+  # LoanableItem(title : String, catalogueNumber : String, loanPeriodDays : int)
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book {
+  + Book(title : String, catalogueNumber : String)
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class DVD {
+  + DVD(title : String, catalogueNumber : String)
+}
 
-' TODO: add the arrows between all of your types.
+class ReferenceItem {
+  + ReferenceItem(title : String, catalogueNumber : String)
+}
+
+' Member and Librarian are both people known to the library.
+abstract class Person {
+  - name : String
+  + getName() : String
+}
+
+class Member {
+  - memberNumber : String
+  - lateFee : double
+  - holds : List<Hold>
+  + logIn(memberNumber : String) : boolean
+  + borrow(item : Borrowable) : Loan
+  + placeHold(item : Borrowable) : Hold
+  + getLateFee() : double
+  + setLateFee(fee : double) : void
+}
+
+class Librarian {
+  + addItem(library : Library, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Loan {
+  - member : Member
+  - item : Borrowable
+  - dueDate : LocalDate
+  + getDueDate() : LocalDate
+}
+
+class Hold {
+  - member : Member
+  - item : Borrowable
+  - placedOn : LocalDate
+  + getMember() : Member
+  + getItem() : Borrowable
+}
+
+' The library keeps the catalogue and knows which items are on loan.
+class Library {
+  - catalogue : Map<String, Item>
+  - loans : List<Loan>
+  - holds : List<Hold>
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+  + isOnLoan(item : Borrowable) : boolean
+  + placeHold(member : Member, item : Borrowable) : Hold
+}
+
+' Inheritance
+Item <|-- LoanableItem
+Item <|-- ReferenceItem
+LoanableItem <|-- Book
+LoanableItem <|-- DVD
+Person <|-- Member
+Person <|-- Librarian
+
+' Interface realization
+Borrowable <|.. LoanableItem
+
+' Associations / aggregation
+Library o-- Item : catalogue
+Library o-- Loan : loans
+Library o-- Hold : holds
+Member --> Hold : holds
+Hold --> Member : placed by
+Hold --> Borrowable : on
+Loan --> Member : borrower
+Loan --> Borrowable : item
+
+' Dependencies
+Librarian ..> Library : adds items to
+Librarian ..> Member : waives fee of
 
 @enduml
